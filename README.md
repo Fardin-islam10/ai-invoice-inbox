@@ -1,5 +1,9 @@
 # Invoice inbox (demo)
 
+**Live demo:** https://ai-invoice-inbox.onrender.com
+
+The first visit can take about a minute, because the free server sleeps when nobody is using it.
+
 Reads invoices and receipts from PDFs and photos, checks them, and adds clean rows to a spreadsheet.
 Anything doubtful waits for a person.
 
