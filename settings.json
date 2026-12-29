@@ -1,0 +1,11 @@
+{
+  "company": "Bramble Cafe",
+  "approval_limit": 1500,
+  "suppliers": [
+    {"name": "Fernhill Dairy", "bank_account": "4410 2288 17"},
+    {"name": "Copperline Hardware", "bank_account": ""},
+    {"name": "Northgate Packaging", "bank_account": "7702 9134 05"},
+    {"name": "Kaffeehaus Lindner GmbH", "bank_account": "5530 1187 62"},
+    {"name": "Brightwash Laundry", "bank_account": "3095 6621 48"}
+  ]
+}

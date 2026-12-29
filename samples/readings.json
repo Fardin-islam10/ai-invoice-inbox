@@ -1,0 +1,205 @@
+{
+ "fernhill-dairy-2207.pdf": {
+  "model": "openai/gpt-oss-120b",
+  "fields": {
+   "kind": "invoice",
+   "supplier": "Fernhill Dairy",
+   "number": "FD-2207",
+   "date": "2026-12-14",
+   "due": "2027-01-13",
+   "currency": "USD",
+   "bank_account": "4410 2288 17",
+   "subtotal": "258.00",
+   "tax": null,
+   "other": "12.00",
+   "total": "270.00",
+   "lines": [
+    {
+     "description": "Whole milk, 10 L",
+     "quantity": "12",
+     "unit_price": "9.50",
+     "amount": "114.00"
+    },
+    {
+     "description": "Double cream, 2 L",
+     "quantity": "6",
+     "unit_price": "11.20",
+     "amount": "67.20"
+    },
+    {
+     "description": "Butter, 5 kg",
+     "quantity": "2",
+     "unit_price": "38.40",
+     "amount": "76.80"
+    }
+   ]
+  }
+ },
+ "photo-of-receipt.jpg": {
+  "model": "qwen/qwen3.8-27b",
+  "fields": {
+   "kind": "receipt",
+   "supplier": "COPPERLINE HARDWARE",
+   "number": "R-58213",
+   "date": "2026-12-18",
+   "due": null,
+   "currency": "USD",
+   "bank_account": null,
+   "subtotal": "31.75",
+   "tax": "2.54",
+   "other": null,
+   "total": "34.29",
+   "lines": [
+    {
+     "description": "Shelf bracket x4",
+     "quantity": "1",
+     "unit_price": "15.60",
+     "amount": "15.60"
+    },
+    {
+     "description": "Wood screws box",
+     "quantity": "1",
+     "unit_price": "6.25",
+     "amount": "6.25"
+    },
+    {
+     "description": "Paint brush x2",
+     "quantity": "1",
+     "unit_price": "9.90",
+     "amount": "9.90"
+    }
+   ]
+  }
+ },
+ "lindner-rechnung.pdf": {
+  "model": "openai/gpt-oss-120b",
+  "fields": {
+   "kind": "invoice",
+   "supplier": "Kaffeehaus Lindner GmbH",
+   "number": "2026-0914",
+   "date": "2026-12-03",
+   "due": "2027-01-02",
+   "currency": "EUR",
+   "bank_account": "5530 1187 62",
+   "subtotal": "1069.50",
+   "tax": "74.87",
+   "other": null,
+   "total": "1144.37",
+   "lines": [
+    {
+     "description": "Kaffeebohnen Hausmischung, 1 kg",
+     "quantity": "40",
+     "unit_price": "18.75",
+     "amount": "750.00"
+    },
+    {
+     "description": "Espressobohnen, 1 kg",
+     "quantity": "15",
+     "unit_price": "21.30",
+     "amount": "319.50"
+    }
+   ]
+  }
+ },
+ "reminder-fernhill.pdf": {
+  "model": "openai/gpt-oss-120b",
+  "fields": {
+   "kind": "invoice",
+   "supplier": "FERNHILL DAIRY LTD",
+   "number": "FD 2207",
+   "date": "2026-12-14",
+   "due": "2027-01-13",
+   "currency": "USD",
+   "bank_account": "4410 2288 17",
+   "subtotal": "258.00",
+   "tax": null,
+   "other": "12.00",
+   "total": "270.00",
+   "lines": [
+    {
+     "description": "Dairy order, December",
+     "quantity": "1",
+     "unit_price": "258.00",
+     "amount": "258.00"
+    }
+   ]
+  }
+ },
+ "brightwash-december.pdf": {
+  "model": "openai/gpt-oss-120b",
+  "fields": {
+   "kind": "invoice",
+   "supplier": "Brightwash Laundry",
+   "number": "BW-1176",
+   "date": "2026-12-21",
+   "due": "2027-01-04",
+   "currency": "USD",
+   "bank_account": "3095 6621 48",
+   "subtotal": "183.00",
+   "tax": "14.64",
+   "other": null,
+   "total": "217.64",
+   "lines": [
+    {
+     "description": "Aprons, washed and pressed",
+     "quantity": "60",
+     "unit_price": "1.40",
+     "amount": "84.00"
+    },
+    {
+     "description": "Table linen",
+     "quantity": "45",
+     "unit_price": "2.20",
+     "amount": "99.00"
+    }
+   ]
+  }
+ },
+ "northgate-new-bank.pdf": {
+  "model": "openai/gpt-oss-120b",
+  "fields": {
+   "kind": "invoice",
+   "supplier": "Northgate Packaging",
+   "number": "NP-40871",
+   "date": "2026-12-22",
+   "due": "2026-12-29",
+   "currency": "USD",
+   "bank_account": "1186 4027 93",
+   "subtotal": "748.00",
+   "tax": "59.84",
+   "other": null,
+   "total": "807.84",
+   "lines": [
+    {
+     "description": "Paper cups, 12 oz, box of 1000",
+     "quantity": "8",
+     "unit_price": "62.00",
+     "amount": "496.00"
+    },
+    {
+     "description": "Cup lids, box of 1000",
+     "quantity": "8",
+     "unit_price": "31.50",
+     "amount": "252.00"
+    }
+   ]
+  }
+ },
+ "holiday-hours.pdf": {
+  "model": "openai/gpt-oss-120b",
+  "fields": {
+   "kind": "other",
+   "supplier": "Fernhill Dairy",
+   "number": null,
+   "date": null,
+   "due": null,
+   "currency": null,
+   "bank_account": null,
+   "subtotal": null,
+   "tax": null,
+   "other": null,
+   "total": null,
+   "lines": []
+  }
+ }
+}

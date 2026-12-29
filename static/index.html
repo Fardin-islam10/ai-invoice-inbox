@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice inbox demo</title>
+<meta name="description" content="Demo: AI reads invoices and receipts, checks them, and adds clean rows to a spreadsheet.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2324367f'/><path d='M4 2h8v12l-2-1.4L8 14l-2-1.4L4 14z' fill='white'/><path d='M6 6h4M6 9h4' stroke='%23cf1f2e' stroke-width='1.4'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime&family=Libre+Franklin:wght@400..900&display=swap">
+<style>
+:root { --counter:#c3cfd6; --ink:#24367f; --text:#1a2036; --soft:#4c5672; --rule:#24367f59; --yellow:#fae98f; --pink:#f8ccd4; --pen:#cf1f2e; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--counter); color:var(--text); font:400 16px/1.45 "Libre Franklin", "Franklin Gothic Book", Arial, sans-serif; }
+h1, h2, p { margin:0; }
+h1 { font-size:clamp(30px, 3.4vw, 42px); line-height:1.05; font-weight:800; letter-spacing:-.02em; color:var(--ink); }
+h2 { font-size:19px; line-height:1.2; font-weight:800; color:var(--ink); }
+button, input { font:inherit; color:inherit; }
+button { cursor:pointer; } button:disabled { cursor:default; opacity:.45; }
+:focus-visible { outline:3px solid var(--pen); outline-offset:2px; }
+[hidden] { display:none !important; }
+.wrap { width:min(1360px, 100% - 48px); margin-inline:auto; }
+
+.top { padding:30px 0 26px; }
+.top .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:18px 40px; }
+.top p { max-width:66ch; margin-top:8px; }
+.start { display:flex; flex-wrap:wrap; gap:10px; }
+.btn { border:2px solid var(--ink); border-radius:3px; padding:9px 16px; font-weight:700; background:var(--ink); color:#fff; text-decoration:none; }
+.btn:hover:not(:disabled) { background:#17255e; }
+.btn.line { background:none; color:var(--ink); } .btn.line:hover:not(:disabled) { background:#ffffff80; }
+.top .problem { flex-basis:100%; background:#fff; border-left:5px solid var(--pen); padding:9px 14px; margin:0; max-width:none; }
+
+.bench { display:grid; grid-template-columns:236px minmax(320px, 1.12fr) minmax(340px, 1fr); gap:0 30px; align-items:start; }
+.tray ul { list-style:none; margin:10px 0 0; padding:0; border-top:2px solid var(--ink); }
+.tray li { border-bottom:1px solid var(--rule); }
+.tray li button { width:100%; text-align:left; border:0; background:none; padding:9px 6px; display:grid; gap:1px; }
+.tray li button:hover:not(:disabled) { background:#ffffff66; }
+/* The file you are looking at sticks out of the pile, towards its page. */
+.tray li button[aria-current=true] { background:#fff; width:calc(100% + 30px); padding-left:12px; }
+.tray b { font-weight:600; overflow-wrap:anywhere; line-height:1.3; }
+.tray span { font-size:14px; color:var(--soft); }
+.tray span[class] { font-weight:700; }
+.tray .added { color:#0b5f35; } .tray .check { color:#7d4300; } .tray .duplicate { color:var(--ink); } .tray :is(.not_invoice, .rejected) { color:#a81522; }
+.quietbtn { background:none; border:0; padding:8px 6px; margin-top:4px; text-decoration:underline; text-underline-offset:3px; }
+.small { font-size:14px; color:var(--soft); margin-top:12px; }
+.tray .small { padding-left:6px; }
+
+.paper { min-height:480px; background:#fff; position:relative; display:grid; align-content:start; scroll-margin-top:12px; }
+.paper img { display:block; width:100%; height:auto; }
+.paper img + img { border-top:2px dashed var(--counter); }
+.paper .idle { margin:60px auto; max-width:26ch; text-align:center; color:var(--soft); }
+.stamp { position:absolute; right:8%; top:62%; padding:8px 18px 5px; border:5px solid; border-radius:4px; font-weight:900; font-size:clamp(28px, 3.3vw, 48px); line-height:1; transform:rotate(-8deg); mix-blend-mode:multiply; filter:url(#worn); animation:press .18s ease-in backwards; }
+.stamp.added { color:#0b7a45; } .stamp.check { color:var(--pen); } .stamp.duplicate { color:#3a4fb0; } .stamp:is(.not_invoice, .rejected) { color:#3b3f4d; }
+.stamp.photo { mix-blend-mode:normal; background:#fff; }
+@keyframes press { from { transform:rotate(-8deg) scale(1.35); opacity:0; } }
+
+/* The office copy: yellow, like the second sheet of a carbon form. */
+.details { background:var(--yellow); padding:20px 22px 16px; position:relative; }
+.details::before, .pinkcopy::before { content:""; position:absolute; inset:-5px 0 auto; height:10px; background:radial-gradient(circle at 6px 5px, var(--counter) 3.2px, transparent 3.8px) 0 0 / 12px 10px repeat-x; }
+.why { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:7px; }
+.why li { font-weight:500; line-height:1.4; } .why li:not(.ok) { color:#a81522; font-weight:600; }
+form { margin-top:16px; display:grid; grid-template-columns:1fr 1fr; border:2px solid var(--ink); background:#ffffff59; }
+label { position:relative; display:grid; font-size:13px; font-weight:600; color:var(--ink); min-width:0; padding:5px 10px 3px; border-top:1px solid var(--ink); }
+label.wide { grid-column:1 / -1; } label:first-child { border-top:0; }
+label.right { border-left:1px solid var(--ink); }
+form input { width:100%; min-width:0; padding:1px 0 2px; border:0; background:none; font:400 18px/1.4 "Courier Prime", "Courier New", monospace; color:var(--text); border-radius:0; }
+label:focus-within { background:#fff; } form input:focus-visible { outline:none; } label:has(input:focus-visible) { outline:3px solid var(--ink); outline-offset:-3px; }
+/* Red pen round the box that needs a look. */
+label.ring::after { content:""; position:absolute; inset:-7px -8px -7px -6px; z-index:1; pointer-events:none; background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'><path d='M34 9C78 1 150 1 181 14c19 9 16 27-9 35-38 11-108 11-145 3C1 45-2 28 14 17 32 6 84 3 128 6' fill='none' stroke='%23cf1f2e' stroke-width='2.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") 0 0 / 100% 100% no-repeat; }
+.actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:9px; padding:12px 10px; border-top:2px solid var(--ink); }
+form .problem { grid-column:1 / -1; padding:0 10px 12px; }
+.items { width:100%; border-collapse:collapse; margin-top:16px; font-size:15px; }
+.items th { text-align:left; font-size:13px; font-weight:600; color:var(--ink); border-bottom:2px solid var(--ink); padding:3px 6px 3px 0; }
+.items td { padding:5px 6px 4px 0; border-bottom:1px solid var(--rule); } .items :is(th, td):not(:first-child) { text-align:right; }
+.items td:not(:first-child), .pinkcopy td.n { font-family:"Courier Prime", "Courier New", monospace; }
+.problem { color:#a81522; font-weight:700; }
+
+/* The accounts copy: pink. */
+.pinkcopy { position:relative; background:var(--pink); margin:44px auto 56px; padding:24px 24px 26px; }
+.pinkcopy header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+.pinkcopy header p { margin-top:3px; }
+.scroll { overflow-x:auto; border:2px solid var(--ink); background:#ffffff59; }
+.pinkcopy table { width:100%; border-collapse:collapse; white-space:nowrap; }
+.pinkcopy :is(th, td) { padding:0 12px; height:34px; text-align:left; border-left:1px solid var(--rule); } .pinkcopy tr > :first-child { border-left:0; }
+.pinkcopy th { font-size:13px; font-weight:600; color:var(--ink); border-bottom:2px solid var(--ink); height:28px; }
+.pinkcopy td { border-bottom:1px solid var(--rule); } .pinkcopy tbody tr:last-child td { border-bottom:0; } .pinkcopy .n { text-align:right; }
+
+@media (max-width:1080px) { .bench { grid-template-columns:220px minmax(0, 1fr); gap:30px; } .details { grid-column:1 / -1; } }
+@media (max-width:760px) {
+  .wrap { width:min(100% - 28px, 1360px); }
+  .bench { grid-template-columns:minmax(0, 1fr); } .tray li button[aria-current=true] { width:100%; }
+  .paper { min-height:200px; } .details { padding-inline:16px; } .pinkcopy { padding-inline:16px; }
+}
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="worn"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.6"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>
+<div class="top"><div class="wrap">
+  <div>
+    <h1>Bills for Bramble Cafe</h1>
+    <p>AI copies each bill onto the yellow form. Fixed rules check it. Good ones go on the pink sheet, and you decide on the rest. This is a demo, and the cafe and its suppliers are made up.</p>
+  </div>
+  <div class="start">
+    <button class="btn" type="button" id="all">Read all samples</button>
+    <button class="btn line" type="button" id="pick">Upload a bill</button>
+    <input type="file" id="file" accept=".pdf,image/jpeg,image/png,image/webp" hidden>
+  </div>
+  <p class="problem" id="problem" role="alert" hidden></p>
+</div></div>
+
+<main class="wrap">
+  <div class="bench">
+    <section class="tray">
+      <h2>Inbox</h2>
+      <ul id="inbox"></ul>
+      <button class="quietbtn" type="button" id="restart">Start over</button>
+      <p class="small">An uploaded file is sent to Groq to be read and kept only in this demo's memory. Please don't upload anything private.</p>
+    </section>
+    <section class="paper" id="paper" aria-label="Document"></section>
+    <section class="details" id="details" aria-live="polite"></section>
+  </div>
+
+  <section class="pinkcopy">
+    <header><div><h2>Approved bills</h2><p id="tally"></p></div><a class="btn" id="download" download hidden>Download for Excel or Google Sheets</a></header>
+    <div class="scroll" tabindex="0" role="region" aria-label="Rows added to the spreadsheet"><table>
+      <thead><tr><th>Supplier</th><th>Number</th><th>Type</th><th>Date</th><th>Due</th><th class="n">Tax</th><th class="n">Total</th><th>Currency</th><th>Approved by</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const WORDS = { added:["Added", "ADDED"], check:["Needs a person", "CHECK"], duplicate:["Duplicate", "DUPLICATE"], not_invoice:["Not an invoice", "NOT A BILL"], rejected:["Rejected", "REJECTED"] };
+const FIELDS = [["supplier", "Supplier", "wide"], ["number", "Number"], ["currency", "Currency", "right"], ["date", "Date"], ["due", "Due", "right"], ["subtotal", "Subtotal"], ["tax", "Tax", "right"],
+  ["other", "Other amounts"], ["total", "Total", "right"], ["bank_account", "Pay to bank account", "wide"]];
+const calm = matchMedia("(prefers-reduced-motion:reduce)");
+let demo = crypto.randomUUID(), samples = [], aiOn = true, state = { docs:[], rows:[] }, open = null, busy = false;
+
+async function call(path, options) {
+  const response = await fetch(path, { method:"POST", signal:AbortSignal.timeout(90000), ...options });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : response.status === 422 ? "Check the dates (YYYY-MM-DD), amounts and three-letter currency." : "Something went wrong. Please try again.");
+  return data;
+}
+const post = (path, body) => call(path, { headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ demo, ...body }) });
+
+async function run(work, where) {
+  if (busy) return;
+  busy = true; $("problem").hidden = true; draw();
+  let failed = "";
+  try { await work(); }
+  catch (error) { failed = error.name === "TimeoutError" ? "This is taking too long. Please try again." : error instanceof TypeError ? "Can't reach the server. Check your connection and try again." : error.message; }
+  busy = false; draw();
+  if (failed) { const p = where && $("formProblem") || $("problem"); p.textContent = failed; p.hidden = false; }
+}
+const take = data => { state = data; if (data.doc) open = data.doc; };
+const showPaper = () => { if (open && innerWidth <= 760) $("paper").scrollIntoView({ block:"start" }); };  // on a phone it is below the inbox
+const current = () => state.docs.find(d => d.id === open);
+
+function drawInbox() {
+  const left = [...samples];
+  const items = state.docs.map(d => { const i = left.indexOf(d.name); if (i >= 0 && d.read_by !== "same file") left.splice(i, 1); return { name:d.name, doc:d }; });
+  $("inbox").replaceChildren(...[...items, ...left.map(name => ({ name }))].map(({ name, doc }) => {
+    const b = make("button"), li = make("li");
+    b.type = "button"; b.disabled = busy; b.append(make("b", "", name), make("span", doc ? doc.status : "", doc ? WORDS[doc.status][0] : "Not read yet"));
+    if (doc && doc.id === open) b.setAttribute("aria-current", "true");
+    b.onclick = () => doc ? (open = doc.id, draw(), showPaper()) : run(async () => take(await post("/api/sample", { name }))).then(showPaper);
+    li.append(b); return li;
+  }));
+}
+
+let shown = "";
+function drawPaper() {
+  const d = current(), key = d ? d.id + d.status : "";
+  if (key === shown && key) return;
+  shown = key;
+  if (!d) {
+    $("paper").replaceChildren(make("p", "idle", "Pick a file from the inbox to see it here.")); return;
+  }
+  const pages = make("div");
+  for (let i = 0; i < d.pages; i++) { const img = make("img"); img.src = `/api/page/${demo}/${d.id}/${i}`; img.alt = `${d.name}, page ${i + 1}`; pages.append(img); }
+  pages.append(make("div", `stamp ${d.status}${/\.pdf$/i.test(d.name) ? "" : " photo"}`, WORDS[d.status][1]));
+  $("paper").replaceChildren(pages);
+}
+
+function drawDetails() {
+  const d = current(), box = $("details");
+  if (!d) { box.replaceChildren(make("h2", "", "Details"), make("p", "small", "The copied details and the result of each check appear here.")); return; }
+  const f = d.fields, done = d.status === "added" || d.status === "rejected", list = make("ul", "why");
+  if (d.status === "not_invoice") list.append(make("li", "danger", "This is not an invoice or receipt, so nothing was added."));
+  else if (d.status === "rejected") list.append(make("li", "danger", "Rejected by a person. It is not in the spreadsheet."));
+  else if (d.status === "added") list.append(make("li", "ok", d.by_person ? "Approved by a person and added to the spreadsheet." : "All checks passed. Added to the spreadsheet."));
+  if (d.status !== "added") list.append(...d.problems.map(p => make("li", p.code === "duplicate" ? "stop" : p.code === "bank" ? "danger" : "", p.text)));
+  const parts = [make("h2", "", { added:"Added", check:"Please check this one", duplicate:"Already received", not_invoice:"Not an invoice", rejected:"Rejected" }[d.status]), list];
+  if (d.status !== "not_invoice") {
+    const form = make("form"); form.noValidate = true;
+    for (const [key, text, cls] of FIELDS) {
+      const label = make("label", cls, text); if (d.status !== "added" && d.problems.some(p => p.field === key)) label.classList.add("ring");
+      const input = make("input");
+      input.name = key; input.value = f[key] ?? ""; input.readOnly = done; input.autocomplete = "off";
+      if (key === "date" || key === "due") input.placeholder = done ? "" : "YYYY-MM-DD";
+      label.append(input); form.append(label);
+    }
+    if (!done) {
+      const actions = make("div", "actions"), values = () => Object.fromEntries(FIELDS.map(([k]) => [k, form.elements[k].value]));
+      const button = (text, cls, action) => { const b = make("button", cls, text); b.type = "button"; b.disabled = busy; b.onclick = action; return b; };
+      const act = what => run(async () => take(await post("/api/decide", { doc:d.id, do:what, ...(what === "reject" ? {} : { fields:values() }) })), true);
+      if (d.status === "check") actions.append(button("Approve", "btn", () => act("approve")));
+      actions.append(button("Check again", "btn line", () => act("save")), button("Reject", "btn line", () => act("reject")));
+      form.onsubmit = e => { e.preventDefault(); act("save"); };
+      const problem = make("p", "problem"); problem.id = "formProblem"; problem.hidden = true; problem.setAttribute("role", "alert"); problem.style.gridColumn = "1 / -1";
+      form.append(actions, problem);
+    }
+    parts.push(form);
+    if (f.lines.length) {
+      const table = make("table", "items"), head = make("tr"); head.append(...["Item", "Qty", "Price", "Amount"].map(t => make("th", "", t)));
+      table.append(head, ...f.lines.map(l => { const tr = make("tr"); tr.append(...[l.description, l.quantity, l.unit_price, l.amount].map(v => make("td", "", v ?? ""))); return tr; }));
+      parts.push(table);
+    }
+  }
+  const sample = samples.includes(d.name) && d.read_by !== "same file";
+  parts.push(make("p", "small", d.read_by === "nobody" ? (aiOn ? "The AI did not read this file." : "AI reading is switched off on this server.") : d.read_by === "same file" ? "Recognised as the same file, so the AI was not used."
+    : sample ? `Sample file. ${d.read_by} read it earlier and the answer was saved. The checks ran just now.` : `Read just now by ${d.read_by}.`));
+  box.replaceChildren(...parts);
+}
+
+function drawSheet() {
+  const rows = state.rows.map(r => {
+    const tr = make("tr");
+    for (const k of ["supplier", "number", "kind", "date", "due", "tax", "total", "currency", "approved_by"]) tr.append(make("td", k === "tax" || k === "total" ? "n" : "", r[k]));
+    return tr;
+  });
+  const blank = Math.max(0, 5 - rows.length);
+  for (let i = 0; i < blank; i++) { const tr = make("tr", "empty"), td = make("td", "none", !state.rows.length && !i ? "Nothing yet." : ""); td.colSpan = 9; tr.append(td); rows.push(tr); }
+  $("rows").replaceChildren(...rows);
+  const count = (n, one, many) => n ? [`${n} ${n === 1 ? one : many}`] : [], by = w => state.docs.filter(d => w.includes(d.status)).length;
+  $("tally").textContent = state.docs.length ? [...count(by(["added"]), "row added", "rows added"), ...count(by(["check"]), "file waiting for you", "files waiting for you"),
+    ...count(by(["duplicate"]), "duplicate stopped", "duplicates stopped"), ...count(by(["not_invoice", "rejected"]), "file left out", "files left out")].join(", ") + "." : "Nothing read yet.";
+  $("download").hidden = !state.rows.length; $("download").href = `/api/sheet/${demo}.csv`;
+}
+
+function draw() {
+  drawInbox(); drawPaper(); drawDetails(); drawSheet();
+  const read = new Set(state.docs.map(d => d.name));
+  $("all").disabled = busy || !samples.some(s => !read.has(s)); $("pick").disabled = $("restart").disabled = busy;
+}
+
+const first = async () => take(await post("/api/sample", { name:samples[0] }));  // so the page opens with a real bill on it
+$("all").onclick = () => run(async () => {
+  for (const name of samples) {
+    if (state.docs.some(d => d.name === name)) continue;
+    take(await post("/api/sample", { name })); draw();
+    await new Promise(r => setTimeout(r, calm.matches ? 0 : 800));
+  }
+});
+$("pick").onclick = () => $("file").click();
+$("file").onchange = () => { const file = $("file").files[0]; $("file").value = ""; if (file) send(file); };
+function send(file) {
+  return run(async () => {
+    if (file.size > 4 * 1024 * 1024) throw new Error("This file is over 4 MB. Try a smaller one.");
+    $("pick").textContent = "Reading...";
+    try { take(await call(`/api/upload?demo=${demo}&name=${encodeURIComponent(file.name)}`, { body:file })); } finally { $("pick").textContent = "Upload your own"; }
+  }).then(showPaper);
+}
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); const file = e.dataTransfer?.files[0]; if (file) send(file); });
+$("restart").onclick = () => run(async () => { await post("/api/restart"); open = null; await first(); });
+
+draw();
+fetch("/api/samples").then(r => r.json()).then(d => { samples = d.samples; aiOn = d.ai; return run(first); }).catch(() => { $("problem").textContent = "The samples did not load. Refresh the page."; $("problem").hidden = false; });
+</script>
+</body>
+</html>
